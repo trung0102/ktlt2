@@ -1,6 +1,6 @@
 # Prerequisites
 *.d
-
+__MACOSX/*
 # Compiled Object files
 *.slo
 *.lo
