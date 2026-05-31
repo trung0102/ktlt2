@@ -21,6 +21,7 @@ protected:
     int speed;
     int energy;
     bool alive;
+    bool defeatedEnemyThisTurn;
 
 public:
     Character();
@@ -40,6 +41,14 @@ public:
     string getName() const;
     int getHP() const;
     int getEnergy() const;
+
+    int getMaxHp() const;
+    int getAtk() const;
+    int getDef() const;
+    int getSpeed() const;
+    void setDef(int def);
+    void setSpeed(int speed);
+    void heal(int amount);
 
     virtual bool isStrawHat() const;
     virtual bool isCP9() const;
@@ -287,6 +296,10 @@ protected:
 public:
     Building(string name, int hp);
     virtual ~Building();
+
+    int getHP() const;
+    int getMaxHP() const;
+    string getName() const;
 
     void receiveDamage(int damage);
     bool isDestroyed() const;
