@@ -4,7 +4,7 @@
 
 Tài liệu này tổng hợp toàn bộ cấu trúc hệ thống lớp, cơ chế vận hành trận chiến, quy tắc nghiệp vụ và lộ trình triển khai chi tiết giúp bạn xây dựng chính xác mô phỏng trận chiến giải cứu Nico Robin tại đảo **Enies Lobby**.
 
----s
+---
 
 ## 1. Các Quy Định Chung Cần Tuân Thủ
 - **Làm tròn số:** Trong toàn bộ bài tập lớn, khi các giá trị tính toán cần làm tròn về số nguyên, bắt buộc **làm tròn lên** (ví dụ: dùng `ceil` hoặc công thức tương đương).
@@ -96,13 +96,19 @@ Lớp cha của tất cả nhân vật trong chương trình.
 1. **`Lucci`**:
    - `attack`: Sát thương = `atk + doriki / 20`. Nếu mục tiêu có `hp < 50% maxHp`, sát thương tăng thêm 20%.
    - `specialSkill`: Tiêu hao `25` energy. Sát thương = `280% atk`, bỏ qua 50% phòng thủ của mục tiêu.
+
 2. **`Kalifa`**:
    - `specialSkill`: Tiêu hao `18` energy. Sát thương = `140% atk`. Giảm `morale` của phe Mũ Rơm đi 8 đơn vị (giảm `12` nếu mục tiêu là `Nami`), đồng thời giảm tốc độ của mục tiêu đi 6 đơn vị.
 3. **`Kumadori`**:
    - `specialSkill`: Tiêu hao `16` energy. Sát thương = `30 + doriki / 10`. Nếu `hp < 40% maxHp` của bản thân, sát thương được cộng thêm 25 đơn vị.
 4. **`Fukurou`**:
    - `specialSkill`: Tiêu hao `14` energy. Sát thương = `130% atk`. Kỹ năng này sẽ nhắm vào nhân vật có lượng máu thấp nhất trong phe đối phương.
-*(Lưu ý: Triển khai đầy đủ các lớp CP9 khác theo danh sách đầu vào nếu đề bài yêu cầu cụ thể ở file cấu hình)*.
+5. **`Jabra`**:
+   - `attack`: Sát thương = `atk`.
+   - `specialSkill`: Tiêu hao `18` energy. Sát thương = `150% atk`, nếu `hp < 30% maxHp`, sát thương tăng thêm 25%, nếu hạ gục mục tiêu `morale -= 5`.
+6. **`Blueno`**:
+   - `attack`: Sát thương = `atk`.
+   - `specialSkill`: Tiêu hao `15` energy. Sát thương = `130% atk`, nếu `hp > 50% maxHp`, sát thương tăng thêm 20, nếu `hp <= 50% maxHp`, sát thương tăng thêm 40.  
 
 ---
 
@@ -230,4 +236,4 @@ File cấu hình chứa nhiều dòng không theo thứ tự cố định. Mỗi
 *Lưu ý khi đọc file:* Khởi tạo đúng lớp con dựa trên giá trị tên (`name`). Ví dụ: nếu tên là "Luffy" thì `new Luffy(...)`, tên công trình là "MainGate" thì `new MainGate(...)`.
 
 ###  4.2. Định Dạng Đầu Ra Phương Thức `getResult()`
-Khi trận đấu kết thúc, chuỗi trả về từ hàm `getResult()` phải tuân thủ nghiêm ngặt cấu trúc sau:
+Khi trận đấu kết thúc, chuỗi trả về từ hàm `getResult()` phải tuân thủ nghiêm ngặt cấu trúc sau:  `resultCode turnCount morale alarmLevel rescueProgress escapeProgress busterCallTimer`

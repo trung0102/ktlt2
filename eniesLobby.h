@@ -70,6 +70,8 @@ public:
 
     virtual bool isStrawHat() const;
     virtual string str() const;
+    int attack(Character* target, BattleContext& context) override;
+    int specialSkill(Character* target, BattleContext& context) override;
 };
 
 /*
@@ -186,6 +188,8 @@ public:
 
     virtual bool isCP9() const;
     virtual string str() const;
+    int attack(Character* target, BattleContext& context) override;
+    int specialSkill(Character* target, BattleContext& context) override;
 };
 
 /*
@@ -277,6 +281,7 @@ public:
     bool bridgeOpened;
     bool battleEnded;
     string resultCode;
+    bool isStrawHatLowerHp;
 
 public:
     BattleContext();
@@ -373,7 +378,7 @@ private:
 
     Building** buildings;
     int buildingCount;
-
+    TurnNode* currentPlayer;
     TurnNode* turnOrder;
     BattleContext context;
     int maxTurns;
@@ -394,6 +399,7 @@ public:
     void processTurn(Character* character);
     void processBuildings();
     void checkEndCondition();
+    void printTurnOrder();
 
     string getResult() const;
 };

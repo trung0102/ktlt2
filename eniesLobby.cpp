@@ -15,6 +15,7 @@ BattleContext::BattleContext() {
     bridgeOpened = false;
     battleEnded = false;
     resultCode = "";
+    isStrawHatLowerHp = false;
 }
 
 void clampContext(BattleContext& context) {
@@ -77,11 +78,7 @@ void Character::endTurn(BattleContext& context) {
 }
 
 void Character::receiveDamage(int damage) {
-    int actualDmg = damage - this->def;
-    if (actualDmg <= 0) {
-        return;
-    }
-    this->hp -= actualDmg;
+    this->hp -= damage;
     if (this->hp <= 0) {
         this->hp = 0;
         this->alive = false;
@@ -164,7 +161,7 @@ bool StrawHat::isStrawHat() const {
 }
 
 string StrawHat::str() const {
-    return "StrawHat [name=" + this->name 
+    return "StrawHat[name=" + this->name 
         + ", hp=" + to_string(this->hp) 
         + ", atk=" + to_string(this->atk) 
         + ", def=" + to_string(this->def) 
@@ -172,7 +169,12 @@ string StrawHat::str() const {
         + ", energy=" + to_string(this->energy) 
         + ", bounty=" + to_string(this->bounty) + "]";
 }
-
+int StrawHat::attack(Character* target, BattleContext& context){
+    return 0;
+}
+int StrawHat::specialSkill(Character* target, BattleContext& context){
+    return 0;
+}
 /*
  * Luffy
  */
@@ -191,7 +193,8 @@ int Luffy::attack(Character* target, BattleContext& context) {
     } else {
         damage = ceil(this->atk * 130 / 100.0);
     }
-    
+    damage -= target->getDef();
+
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         context.morale += 5;
@@ -206,6 +209,7 @@ int Luffy::specialSkill(Character* target, BattleContext& context) {
         return 0;
     }
     int damage = 2 * this->atk;
+    damage -= target->getDef();
     target->receiveDamage(damage);
     this->energy -= 20;
     
@@ -291,6 +295,7 @@ int Zoro::attack(Character* target, BattleContext& context) {
     if (target->getHP() < 0.40 * target->getMaxHp()) {
         damage = ceil(damage * 1.15);
     }
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         this->defeatedEnemyThisTurn = true;
@@ -310,6 +315,7 @@ int Zoro::specialSkill(Character* target, BattleContext& context) {
     if (target->getHP() < 0.50 * target->getMaxHp()) {
         damage = ceil(damage * 1.50);
     }
+    damage -= target->getDef();
     target->receiveDamage(damage);
     this->energy -= 15;
     
@@ -379,6 +385,7 @@ int Sanji::attack(Character* target, BattleContext& context) {
     if (target->getDef() < this->def) {
         damage = ceil(damage * 1.10);
     }
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         this->defeatedEnemyThisTurn = true;
@@ -395,6 +402,7 @@ int Sanji::specialSkill(Character* target, BattleContext& context) {
         return 0;
     }
     int damage = ceil(this->atk * 2.10);
+    damage -= target->getDef();
     target->receiveDamage(damage);
     
     int reduction = (target->getName() == "Jabra" ? 12 : 8);
@@ -447,7 +455,9 @@ Nami::Nami(string name, int hp, int atk, int def,
 }
 
 int Nami::attack(Character* target, BattleContext& context) {
-    int damage = this->atk + ceil(target->getDef() * 0.30);
+    int damage = this->atk;
+    int targetDef = ceil(target->getDef() * 0.70);
+    damage -= targetDef;
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         this->defeatedEnemyThisTurn = true;
@@ -468,7 +478,7 @@ int Nami::specialSkill(Character* target, BattleContext& context) {
     int newSpeed = target->getSpeed() - 10;
     if (newSpeed < 0) newSpeed = 0;
     target->setSpeed(newSpeed);
-    
+    damage -= target->getDef();
     target->receiveDamage(damage);
     this->energy -= 20;
     
@@ -527,6 +537,7 @@ Chopper::Chopper(string name, int hp, int atk, int def,
 
 int Chopper::attack(Character* target, BattleContext& context) {
     int damage = this->atk;
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         this->defeatedEnemyThisTurn = true;
@@ -575,6 +586,7 @@ int Usopp::attack(Character* target, BattleContext& context) {
     if (target->getSpeed() < 50) {
         damage = ceil(this->atk * 1.20);
     }
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         this->defeatedEnemyThisTurn = true;
@@ -594,6 +606,7 @@ int Usopp::specialSkill(Character* target, BattleContext& context) {
     int newSpeed = target->getSpeed() - 12;
     if (newSpeed < 0) newSpeed = 0;
     target->setSpeed(newSpeed);
+    damage -= target->getDef();
     target->receiveDamage(damage);
     
     this->energy -= 16;
@@ -646,6 +659,7 @@ int Franky::attack(Character* target, BattleContext& context) {
     if (target->isCP9()) {
         damage = ceil(damage * 1.10);
     }
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (!target->isAlive()) {
         this->defeatedEnemyThisTurn = true;
@@ -661,6 +675,7 @@ int Franky::specialSkill(Character* target, BattleContext& context) {
     if (this->energy >= 30) {
         // Coup de Vent
         int damage = ceil(this->atk * 1.20);
+        damage -= target->getDef();
         target->receiveDamage(damage);
         this->energy -= 30;
         if (!target->isAlive()) {
@@ -680,6 +695,7 @@ int Franky::specialSkill(Character* target, BattleContext& context) {
         int newSpeed = target->getSpeed() - 8;
         if (newSpeed < 0) newSpeed = 0;
         target->setSpeed(newSpeed);
+        damage -= target->getDef();
         target->receiveDamage(damage);
         this->energy -= 20;
         if (!target->isAlive()) {
@@ -748,13 +764,19 @@ bool CP9Agent::isCP9() const {
 }
 
 string CP9Agent::str() const {
-    return "CP9 [name=" + this->name 
+    return "CP9[name=" + this->name 
         + ", hp=" + to_string(this->hp) 
         + ", atk=" + to_string(this->atk) 
         + ", def=" + to_string(this->def) 
         + ", speed=" + to_string(this->speed) 
         + ", energy=" + to_string(this->energy) 
         + ", doriki=" + to_string(this->doriki) + "]";
+}
+int CP9Agent::attack(Character* target, BattleContext& context){
+    return 0;
+}
+int CP9Agent::specialSkill(Character* target, BattleContext& context){
+    return 0;
 }
 
 /*
@@ -770,6 +792,7 @@ int Lucci::attack(Character* target, BattleContext& context) {
     if (target->getHP() < ceil(target->getMaxHp() * 0.50)) {
         damage = ceil(damage * 1.20);
     }
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (target->isStrawHat() && !target->isAlive()) {
         context.morale -= 5;
@@ -782,7 +805,9 @@ int Lucci::specialSkill(Character* target, BattleContext& context) {
     if (this->energy < 25) {
         return 0;
     }
-    int damage = ceil(this->atk * 2.80) + ceil(target->getDef() * 0.50);
+    int damage = ceil(this->atk * 2.80);
+    int reduction = ceil(target->getDef() * 0.50);
+    damage -= reduction;
     target->receiveDamage(damage);
     this->energy -= 25;
     if (target->isStrawHat() && !target->isAlive()) {
@@ -808,6 +833,7 @@ Kaku::Kaku(string name, int hp, int atk, int def,
 
 int Kaku::attack(Character* target, BattleContext& context) {
     int damage = this->atk;
+    damage -= target->getDef();
     target->receiveDamage(damage);
     if (target->isStrawHat() && !target->isAlive()) {
         context.morale -= 5;
@@ -825,6 +851,7 @@ int Kaku::specialSkill(Character* target, BattleContext& context) {
     // 1st Hit: 120% atk
     if (target->isAlive()) {
         int damage1 = ceil(this->atk * 1.20);
+        damage1 -= target->getDef();
         target->receiveDamage(damage1);
         totalDamage += damage1;
         if (target->isStrawHat() && !target->isAlive()) {
@@ -834,6 +861,7 @@ int Kaku::specialSkill(Character* target, BattleContext& context) {
     // 2nd Hit: 100% atk
     if (target->isAlive()) {
         int damage2 = this->atk;
+        damage2 -= target->getDef();
         target->receiveDamage(damage2);
         totalDamage += damage2;
         if (target->isStrawHat() && !target->isAlive()) {
@@ -843,6 +871,7 @@ int Kaku::specialSkill(Character* target, BattleContext& context) {
     // 3rd Hit: 80% atk
     if (target->isAlive()) {
         int damage3 = ceil(this->atk * 0.80);
+        damage3 -= target->getDef();
         target->receiveDamage(damage3);
         totalDamage += damage3;
         if (target->isStrawHat() && !target->isAlive()) {
@@ -861,110 +890,214 @@ void Kaku::endTurn(BattleContext& context) {
  * Jabra
  */
 Jabra::Jabra(string name, int hp, int atk, int def,
-             int speed, int energy, int doriki) {
-    // TODO: implement
+             int speed, int energy, int doriki) 
+    : CP9Agent(name, hp, atk, def, speed, energy, doriki) {
 }
 
 int Jabra::attack(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    int damage = this->atk;
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 int Jabra::specialSkill(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    if (this->energy < 18) {
+        return 0;
+    }
+    int damage = ceil(this->atk * 1.50);
+    if (this->hp < ceil(this->maxHp * 0.30)) {
+        damage = ceil(damage * 1.25);
+    }
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    this->energy -= 18;
+    if (!target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 void Jabra::endTurn(BattleContext& context) {
-    // TODO: implement
+    return;
 }
 
 /*
  * Blueno
  */
 Blueno::Blueno(string name, int hp, int atk, int def,
-               int speed, int energy, int doriki) {
-    // TODO: implement 
+               int speed, int energy, int doriki) 
+    : CP9Agent(name, hp, atk, def, speed, energy, doriki) {
 }
 
 int Blueno::attack(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    int damage = this->atk;
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 int Blueno::specialSkill(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    if (this->energy < 15) {
+        return 0;
+    }
+    int damage = ceil(this->atk * 1.30);
+    if (this->hp > ceil(this->maxHp * 0.50)) {
+        damage += 20;
+    } else {
+        damage += 40;
+    }
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    this->energy -= 15;
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 void Blueno::endTurn(BattleContext& context) {
-    // TODO: implement
+    return;
 }
 
 /*
  * Kalifa
  */
 Kalifa::Kalifa(string name, int hp, int atk, int def,
-               int speed, int energy, int doriki) {
-    // TODO: implement
+               int speed, int energy, int doriki) 
+    : CP9Agent(name, hp, atk, def, speed, energy, doriki) {
 }
 
 int Kalifa::attack(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    int damage = this->atk;
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 int Kalifa::specialSkill(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    if (this->energy < 18) {
+        return 0;
+    }
+    int damage = ceil(this->atk * 1.40);
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    this->energy -= 18;
+    
+    int moraleReduction = (target->getName() == "Nami" ? 12 : 8);
+    context.morale -= moraleReduction;
+    
+    int newSpeed = target->getSpeed() - 6;
+    if (newSpeed < 0) newSpeed = 0;
+    target->setSpeed(newSpeed);
+    
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 void Kalifa::endTurn(BattleContext& context) {
-    // TODO: implement
+    return;
 }
 
 /*
  * Kumadori
  */
 Kumadori::Kumadori(string name, int hp, int atk, int def,
-                   int speed, int energy, int doriki) {
-    // TODO: implement
+                   int speed, int energy, int doriki) 
+    : CP9Agent(name, hp, atk, def, speed, energy, doriki) {
 }
 
 int Kumadori::attack(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    int damage = this->atk; 
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 int Kumadori::specialSkill(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    if (this->energy < 16) {
+        return 0;
+    }
+    int damage = 30 + ceil(this->doriki / 10.0);
+    if (this->hp < ceil(this->maxHp * 0.40)) {
+        damage += 25;
+    }
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    this->energy -= 16;
+    
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 void Kumadori::endTurn(BattleContext& context) {
-    // TODO: implement
+    return;
 }
 
 /*
  * Fukurou
  */
 Fukurou::Fukurou(string name, int hp, int atk, int def,
-                 int speed, int energy, int doriki) {
-    // TODO: implement
+                 int speed, int energy, int doriki) 
+    : CP9Agent(name, hp, atk, def, speed, energy, doriki) {
 }
 
 int Fukurou::attack(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    int damage = this->atk;
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    if (target->isStrawHat() && !target->isAlive()) {
+        context.morale -= 5;
+    }
+    clampContext(context);
+    return damage;
 }
 
 int Fukurou::specialSkill(Character* target, BattleContext& context) {
-    // TODO: implement
-    return 0;
+    if (this->energy < 14) {
+        return 0;
+    }
+    int damage = ceil(this->atk * 1.30);
+    if(context.isStrawHatLowerHp){
+        damage += 20;
+    }
+    damage -= target->getDef();
+    target->receiveDamage(damage);
+    this->energy -= 14;
+    
+    if (!target->isAlive()) {
+        context.morale -= 6;
+    }
+    clampContext(context);
+    return damage;
 }
 
 void Fukurou::endTurn(BattleContext& context) {
-    // TODO: implement
+    return;
 }
 
 /*
@@ -1017,12 +1150,19 @@ string Building::str () const {
  */
 MainGate::MainGate(string name, int hp) : Building(name, hp) {}
 
+int mainGateStartRescueProgress = 0;
+
 void MainGate::applyEffect(BattleContext& context) {
-    // TODO: implement
+    if (!this->destroyed) {
+        context.rescueProgress = mainGateStartRescueProgress;
+    }
 }
 
 void MainGate::onDestroyed(BattleContext& context) {
-    // TODO: implement
+    context.mainGateDestroyed = true;
+    context.rescueProgress += 20;
+    context.morale += 5;
+    clampContext(context);
 }
 
 /*
@@ -1031,11 +1171,15 @@ void MainGate::onDestroyed(BattleContext& context) {
 Courthouse::Courthouse(string name, int hp) : Building(name, hp) {}
 
 void Courthouse::applyEffect(BattleContext& context) {
-    // TODO: implement
+    if (!this->destroyed) {
+        context.alarmLevel += 5;
+        clampContext(context);
+    }
 }
 
 void Courthouse::onDestroyed(BattleContext& context) {
-    // TODO: implement
+    context.alarmLevel -= 20;
+    clampContext(context);
 }
 
 /*
@@ -1044,7 +1188,15 @@ void Courthouse::onDestroyed(BattleContext& context) {
 TowerOfJustice::TowerOfJustice(string name, int hp) : Building(name, hp) {}
 
 void TowerOfJustice::applyEffect(BattleContext& context) {
-    // TODO: implement
+    if (context.mainGateDestroyed && !context.robinRescued) {
+        context.rescueProgress += 5;
+        if (context.rescueProgress >= 100) {
+            context.rescueProgress = 100;
+            context.robinRescued = true;
+            context.morale += 10;
+        }
+        clampContext(context);
+    }
 }
 
 /*
@@ -1053,7 +1205,15 @@ void TowerOfJustice::applyEffect(BattleContext& context) {
 BridgeOfHesitation::BridgeOfHesitation(string name, int hp) : Building(name, hp) {}
 
 void BridgeOfHesitation::applyEffect(BattleContext& context) {
-    // TODO: implement
+    if (context.robinRescued) {
+        context.bridgeOpened = true;
+        context.escapeProgress += 5;
+        clampContext(context);
+    }
+    if(context.escapeProgress >= 100){
+        context.resultCode = "STRAW_HAT_WIN";
+        context.battleEnded = true;
+    }
 }
 
 /*
@@ -1062,61 +1222,466 @@ void BridgeOfHesitation::applyEffect(BattleContext& context) {
 BusterCallShip::BusterCallShip(string name, int hp) : Building(name, hp) {}
 
 void BusterCallShip::applyEffect(BattleContext& context) {
-    // TODO: implement
+    if (!this->destroyed) {
+        context.busterCallTimer -= 1;
+        if (context.busterCallTimer <= 0) {
+            context.busterCallTimer = 0;
+            context.battleEnded = true;
+            context.resultCode = "BUSTER_CALL";
+        }
+        clampContext(context);
+    }
 }
 
 void BusterCallShip::onDestroyed(BattleContext& context) {
-    // TODO: implement
+    context.busterCallTimer += 3;
+    clampContext(context);
 }
 
 /*
  * EniesLobbyBattle
  */
 EniesLobbyBattle::EniesLobbyBattle(const string& filename) {
-    // TODO: implement
+    strawHats    = new Character*[7];
+    strawHatCount = 0;
+    cp9Agents    = new Character*[7];
+    cp9Count     = 0;
+    buildings    = new Building*[5];
+    buildingCount = 0;
+    turnOrder    = nullptr;
+    maxTurns     = 0;
+    currentPlayer = nullptr;
+
+    loadFromFile(filename);
+    buildTurnOrder();
 }
 
 EniesLobbyBattle::~EniesLobbyBattle() {
-    // TODO: implement
+    for (int i = 0; i < strawHatCount; i++) {
+        delete strawHats[i];
+    }
+    delete[] strawHats;
+
+    for (int i = 0; i < cp9Count; i++) {
+        delete cp9Agents[i];
+    }
+    delete[] cp9Agents;
+
+    for (int i = 0; i < buildingCount; i++) {
+        delete buildings[i];
+    }
+    delete[] buildings;
+
+    if(turnOrder == nullptr){
+        return;
+    }
+    TurnNode* tail = turnOrder;
+    while(tail->next != turnOrder){
+        tail = tail->next;
+    }
+    tail->next = nullptr;
+
+    TurnNode* curr = turnOrder;
+    TurnNode* nextNode = nullptr;
+    while (curr != nullptr) {
+        nextNode = curr->next;
+        delete curr;
+        curr = nextNode;
+    }
+    turnOrder = nullptr;
+    currentPlayer = nullptr;
 }
 
 void EniesLobbyBattle::loadFromFile(const string& filename) {
-    // TODO: implement
+    ifstream fin(filename);
+    if (!fin.is_open()) return;
+
+    string line;
+    while (getline(fin, line)) {
+        if (line.empty()) continue;
+        istringstream iss(line);
+        string keyword;
+        iss >> keyword;
+
+        if (keyword == "CONTEXT") {
+            int morale, alarmLevel, rescueProgress, escapeProgress, busterCallTimer, mt;
+            iss >> morale >> alarmLevel >> rescueProgress >> escapeProgress >> busterCallTimer >> mt;
+            this->context.morale          = morale;
+            this->context.alarmLevel      = alarmLevel;
+            this->context.rescueProgress  = rescueProgress;
+            this->context.escapeProgress  = escapeProgress;
+            this->context.busterCallTimer = busterCallTimer;
+            this->maxTurns                = mt;
+            clampContext(this->context);
+
+        } else if (keyword == "STRAW_HAT") {
+            string name;
+            int hp, atk, def, speed, energy;
+            long long bounty;
+            iss >> name >> hp >> atk >> def >> speed >> energy >> bounty;
+
+            Character* character = nullptr;
+            if(name == "Luffy")  
+                character = new Luffy (name, hp, atk, def, speed, energy, bounty);
+            else if(name == "Zoro")
+                character = new Zoro  (name, hp, atk, def, speed, energy, bounty);
+            else if(name == "Sanji")
+                character = new Sanji (name, hp, atk, def, speed, energy, bounty);
+            else if(name == "Nami")
+                character = new Nami  (name, hp, atk, def, speed, energy, bounty);
+            else if(name == "Chopper")
+                character = new Chopper(name, hp, atk, def, speed, energy, bounty);
+            else if(name == "Usopp")
+                character = new Usopp (name, hp, atk, def, speed, energy, bounty);
+            else if(name == "Franky")
+                character = new Franky (name, hp, atk, def, speed, energy, bounty);
+            else
+                character = new StrawHat(name, hp, atk, def, speed, energy, bounty);
+
+            if (character) this->addStrawHat(character);
+
+        } else if (keyword == "CP9") {
+            string name;
+            int hp, atk, def, speed, energy, doriki;
+            iss >> name >> hp >> atk >> def >> speed >> energy >> doriki;
+
+            Character* character = nullptr;
+            if(name == "Lucci")
+                character = new Lucci   (name, hp, atk, def, speed, energy, doriki);
+            else if(name == "Kaku")
+                character = new Kaku    (name, hp, atk, def, speed, energy, doriki);
+            else if(name == "Jabra")
+                character = new Jabra   (name, hp, atk, def, speed, energy, doriki);
+            else if(name == "Blueno")
+                character = new Blueno  (name, hp, atk, def, speed, energy, doriki);
+            else if(name == "Kalifa")
+                character = new Kalifa  (name, hp, atk, def, speed, energy, doriki);
+            else if(name == "Kumadori")
+                character = new Kumadori(name, hp, atk, def, speed, energy, doriki);
+            else if(name == "Fukurou")
+                character = new Fukurou (name, hp, atk, def, speed, energy, doriki);
+            else
+                character = new CP9Agent(name, hp, atk, def, speed, energy, doriki);
+
+            if (character) this->addCP9Agent(character);
+
+        } else if (keyword == "BUILDING") {
+            string name;
+            int hp;
+            iss >> name >> hp;
+
+            Building* building = nullptr;
+            if(name == "MainGate")
+                building = new MainGate(name, hp);
+            else if(name == "Courthouse")
+                building = new Courthouse(name, hp);
+            else if(name == "TowerOfJustice")
+                building = new TowerOfJustice(name, hp);
+            else if(name == "BridgeOfHesitation")
+                building = new BridgeOfHesitation(name, hp);
+            else if(name == "BusterCallShip")
+                building = new BusterCallShip(name, hp);
+
+            if (building) addBuilding(building);
+        }
+    }
+    fin.close();
 }
 
 void EniesLobbyBattle::addStrawHat(Character* character) {
-    // TODO: implement
+    if (strawHatCount < 7) {
+        strawHats[strawHatCount++] = character;
+    }
 }
 
 void EniesLobbyBattle::addCP9Agent(Character* character) {
-    // TODO: implement
+    if (cp9Count < 7) {
+        cp9Agents[cp9Count++] = character;
+    }
 }
 
 void EniesLobbyBattle::addBuilding(Building* building) {
-    // TODO: implement
+    if (buildingCount < 5) {
+        buildings[buildingCount++] = building;
+    }
+}
+
+void insertTail(TurnNode*& turnOrder, Character* character) {
+    TurnNode* newNode = new TurnNode();
+    newNode->data = character;
+    newNode->next = nullptr;
+
+    if (turnOrder == nullptr) {
+        turnOrder = newNode;
+    } else {
+        TurnNode* tail = turnOrder;
+        while (tail->next) tail = tail->next;
+        tail->next = newNode;
+    }
 }
 
 void EniesLobbyBattle::buildTurnOrder() {
-    // TODO: implement
+    int total = strawHatCount + cp9Count;
+
+    Character** all = new Character*[total];
+
+    for (int i = 0; i < strawHatCount; i++) 
+        all[i] = strawHats[i];
+    for (int i = 0; i < cp9Count; i++) 
+        all[strawHatCount + i] = cp9Agents[i];
+
+    turnOrder = nullptr;
+
+    for (int i = 0; i < total; i++) {
+        insertTail(turnOrder, all[i]);
+    }
+    TurnNode* temp = turnOrder;
+
+    while(temp->next != nullptr){
+        temp = temp->next;
+    }
+    temp->next = turnOrder;
+    currentPlayer = turnOrder;
+    delete[] all;
+}
+
+void EniesLobbyBattle::printTurnOrder() {
+    TurnNode* temp = turnOrder;
+    do {
+        cout << temp->data->str() << endl;
+        temp = temp->next;
+    }while (temp != turnOrder); 
 }
 
 void EniesLobbyBattle::runBattle() {
-    // TODO: implement
+    while (!context.battleEnded && context.turnCount < maxTurns) {
+        if (turnOrder == nullptr) break;
+
+        // a) Lấy nhân vật ra khỏi vòng
+        Character* actor = currentPlayer->data;
+        
+        currentPlayer = currentPlayer->next;
+        // b) Nếu nhân vật đã bị hạ, bỏ qua lượt
+        if(!actor->isAlive()){
+            continue;
+        }
+        // c) Execute turn
+        processTurn(actor);
+
+        processBuildings();
+
+        context.nextTurn();
+
+        checkEndCondition();
+    }
+
+    if (!context.battleEnded) {
+        checkEndCondition();
+    }
+}
+
+static Building* findMainGate(Building** buildings, int buildingCount) {
+    for (int i = 0; i < buildingCount; i++) {
+        if (buildings[i]->getName() == "MainGate" && !buildings[i]->isDestroyed())
+            return buildings[i];
+    }
+    return nullptr;
+}
+
+static Building* findCourthouse(Building** buildings, int buildingCount) {
+    for (int i = 0; i < buildingCount; i++) {
+        if (buildings[i]->getName() == "Courthouse" && !buildings[i]->isDestroyed())
+            return buildings[i];
+    }
+    return nullptr;
+}
+
+static Building* findBusterCallShip(Building** buildings, int buildingCount) {
+    for (int i = 0; i < buildingCount; i++) {
+        if (buildings[i]->getName() == "BusterCallShip" && !buildings[i]->isDestroyed())
+            return buildings[i];
+    }
+    return nullptr;
+}
+
+static Building* findBridgeOfHesitation(Building** buildings, int buildingCount) {
+    for (int i = 0; i < buildingCount; i++) {
+        if (buildings[i]->getName() == "BridgeOfHesitation" && !buildings[i]->isDestroyed())
+            return buildings[i];
+    }
+    return nullptr;
 }
 
 void EniesLobbyBattle::processTurn(Character* character) {
-    // TODO: implement
+    if (character->isStrawHat()) {
+        bool isChopper = (character->getName() == "Chopper");
+        // Chopper dùng skill hồi máu cho đồng đội
+        if (isChopper && character->getEnergy() >= 15) {
+            Character* healTarget = nullptr;
+            for (int i = 0; i < strawHatCount; i++) {
+                if (!strawHats[i]->isAlive()) continue;
+                if (healTarget == nullptr || strawHats[i]->getHP() < healTarget->getHP()) {
+                    healTarget = strawHats[i];
+                }
+            }
+            if (healTarget) {
+                character->specialSkill(healTarget, context);
+            }
+            character->endTurn(context);
+            return;
+        }
+        // Các thành viên khác
+        Building* mainGate   = findMainGate(buildings, buildingCount);
+        Building* courthouse = findCourthouse(buildings, buildingCount);
+        Building* busterCallShip = findBusterCallShip(buildings, buildingCount);
+        Building* bridgeOfHesitation = findBridgeOfHesitation(buildings, buildingCount);
+
+        if (mainGate != nullptr) {
+            // Tấn công MainGate
+            bool prevDestroyed = mainGate->isDestroyed();
+            
+            int damage = character->specialSkill(mainGate, context);
+            if (damage == 0) {
+                character->attack(mainGate, context);
+            }
+            
+            if (!prevDestroyed && mainGate->isDestroyed()) {
+                mainGate->onDestroyed(context);
+                clampContext(context);
+            }
+        } else if (context.alarmLevel >= 50 && courthouse != nullptr) {
+            // Tấn công Courthouse
+            bool prevDestroyed = courthouse->isDestroyed();
+            int damage = character->specialSkill(courthouse, context);
+            if (damage == 0) {
+                character->attack(courthouse, context);
+            }
+            if (!prevDestroyed && courthouse->isDestroyed()) {
+                courthouse->onDestroyed(context);
+                clampContext(context);
+            }
+        } else if(context.busterCallTimer <= 5 && busterCallShip != nullptr){
+            bool prevDestroyed = busterCallShip->isDestroyed();
+            int damage = character->specialSkill(busterCallShip, context);
+            if (damage == 0) {
+                character->attack(busterCallShip, context);
+            }
+            if (!prevDestroyed && busterCallShip->isDestroyed()) {
+                busterCallShip->onDestroyed(context);
+                clampContext(context);
+            }
+        } else if(context.robinRescued && bridgeOfHesitation != nullptr) {
+            bool prevDestroyed = bridgeOfHesitation->isDestroyed();
+            int damage = character->specialSkill(bridgeOfHesitation, context);
+            if (damage == 0) {
+                character->attack(bridgeOfHesitation, context);
+            }
+            if (!prevDestroyed && bridgeOfHesitation->isDestroyed()) {
+                bridgeOfHesitation->onDestroyed(context);
+                clampContext(context);
+            }
+        } else {
+            Character* target = nullptr;
+            for (int i = 0; i < cp9Count; i++) {
+                if (!cp9Agents[i]->isAlive()) continue;
+                target = cp9Agents[i];
+                break;
+            }
+            if (target) {
+                int damage = character->specialSkill(target, context);
+                if (damage == 0) {
+                    character->attack(target, context);
+                }
+            }
+        }
+
+        character->endTurn(context);
+
+    } else if (character->isCP9()) {
+        Character* target = nullptr;
+        int lowerHp = 0;
+        for (int i = 0; i < strawHatCount; i++) {
+            if (!strawHats[i]->isAlive()) continue;
+            if(!target) {
+                target = strawHats[i];
+                lowerHp = target->getHP();
+            }else{
+                if(strawHats[i]->getHP() < lowerHp){
+                    lowerHp = strawHats[i]->getHP();
+                }
+            }
+        }
+        if (target) {
+            if(lowerHp == target->getHP()){
+                context.isStrawHatLowerHp = true;
+            }
+            int damage = character->specialSkill(target, context);
+            if (damage == 0) {
+                character->attack(target, context);
+            }
+            context.isStrawHatLowerHp = false;
+        }
+        character->endTurn(context);
+    }
+    clampContext(context);
 }
 
 void EniesLobbyBattle::processBuildings() {
-    // TODO: implement
+    for (int i = 0; i < buildingCount; i++) {
+        if (!buildings[i]->isDestroyed()) {
+            buildings[i]->applyEffect(context);
+        }
+        clampContext(context);
+    }
 }
 
 void EniesLobbyBattle::checkEndCondition() {
-    // TODO: implement
+    // Priority 1: Robin rescued AND escape >= 100
+    if (context.robinRescued && context.escapeProgress >= 100) {
+        context.resultCode  = "STRAW_HAT_WIN";
+        context.battleEnded = true;
+        return;
+    }
+    // Priority 2: busterCallTimer <= 0
+    if (context.busterCallTimer <= 0) {
+        context.resultCode  = "BUSTER_CALL";
+        context.battleEnded = true;
+        return;
+    }
+    // Priority 3: all StrawHats dead
+    bool allShDead = true;
+    for (int i = 0; i < strawHatCount; i++) {
+        if (strawHats[i]->isAlive()) { allShDead = false; break; }
+    }
+    if (allShDead) {
+        context.resultCode  = "CP9_WIN";
+        context.battleEnded = true;
+        return;
+    }
+    // Priority 4: all CP9 dead
+    bool allCp9Dead = true;
+    for (int i = 0; i < cp9Count; i++) {
+        if (cp9Agents[i]->isAlive()) { allCp9Dead = false; break; }
+    }
+    if (allCp9Dead) {
+        context.resultCode  = "STRAW_HAT_WIN_BY_DEFEAT_CP9";
+        context.battleEnded = true;
+        return;
+    }
+    // Priority 5: turn count >= maxTurns
+    if (context.turnCount >= maxTurns) {
+        context.resultCode  = "TIME_OUT";
+        context.battleEnded = true;
+        return;
+    }
 }
 
 string EniesLobbyBattle::getResult() const {
-    // TODO: implement
-    return "";
+    return context.resultCode
+        + " " + to_string(context.turnCount)
+        + " " + to_string(context.morale)
+        + " " + to_string(context.alarmLevel)
+        + " " + to_string(context.rescueProgress)
+        + " " + to_string(context.escapeProgress)
+        + " " + to_string(context.busterCallTimer);
 }
